@@ -71,6 +71,13 @@ diagnostics go to stderr.
 3. The default `GITHUB_TOKEN` the workflow uses is provided automatically — no secret needed for
    public repos. Run the workflow once via **Actions → Build catalog output.json → Run workflow**.
 
+   **Private plugin repos:** `GITHUB_TOKEN` cannot read them, so they would be skipped. Give the
+   workflow a token from the *OriathHub Plugin Access* GitHub App (read-only contents + metadata,
+   installed on those repos): set the repository variable `PLUGIN_ACCESS_CLIENT_ID` to the App's
+   Client ID and the secret `PLUGIN_ACCESS_PRIVATE_KEY` to its private key `.pem`. Private repos then
+   appear in `output.json` with `"Private": true`. The catalog itself stays public, so their names
+   and descriptions are visible to everyone.
+
 4. Point the marketplace at the raw `output.json`:
 
    ```

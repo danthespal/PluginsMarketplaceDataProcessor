@@ -5,7 +5,8 @@ using OriathHub.Catalog.DataProcessor;
 // Usage: DataProcessor build [source.json]
 //   Reads the source catalog from the given file (or stdin), enriches each repository with its latest
 //   commit and releases from the GitHub API, and writes the processed output.json to stdout.
-//   Token is read from the gh_token or GITHUB_TOKEN environment variable.
+//   Token is read from the gh_token or GITHUB_TOKEN environment variable. To list private plugin
+//   repositories it must be able to read them (in CI: an OriathHub Plugin Access App token).
 //
 // Only stdout receives the JSON; all diagnostics go to stderr, so `DataProcessor build src > out.json`
 // produces a clean file.
@@ -108,11 +109,17 @@ static async Task<ProcessedFork?> ProcessFork(GitHubClient github, RepositoryInf
                 commit.Author?.Login ?? commit.Commit.Author.Name,
                 commit.Commit.Committer.Date.UtcDateTime);
 
-            return new ProcessedFork(repository.Author, owner, repository.Name, commitInfo, releaseInfos);
+            if (repo.Private)
+            {
+                Console.Error.WriteLine($"  {owner}/{repository.Name} is private.");
+            }
+
+            return new ProcessedFork(repository.Author, owner, repository.Name, commitInfo, releaseInfos, repo.Private);
         }
         catch (NotFoundException)
         {
-            Console.Error.WriteLine($"  Repository not found: {owner}/{repository.Name} (skipped).");
+            // GitHub answers 404 for a private repository the token cannot read.
+            Console.Error.WriteLine($"  Repository not found: {owner}/{repository.Name} (skipped). If it is private, install the OriathHub Plugin Access GitHub App on it.");
             return null;
         }
         catch (Exception ex)

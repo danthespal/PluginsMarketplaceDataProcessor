@@ -38,12 +38,17 @@ namespace OriathHub.Catalog.DataProcessor
         string Description,
         string? EndorsedAuthor);
 
+    /// <summary>
+    ///     <see cref="Private"/> is read from GitHub, not from source.json: the marketplace shows a
+    ///     "[private]" tag and clones such repos with a license-gated token from the plugin broker.
+    /// </summary>
     public record ProcessedFork(
         string Author,
         string Location,
         string Name,
         CommitInfo? LatestCommit,
-        List<ReleaseInfo> Releases);
+        List<ReleaseInfo> Releases,
+        bool Private);
 
     public record CommitInfo(
         string Message,
