@@ -5,8 +5,10 @@ using OriathHub.Catalog.DataProcessor;
 // Usage: DataProcessor build [source.json]
 //   Reads the source catalog from the given file (or stdin), enriches each repository with its latest
 //   commit and releases from the GitHub API, and writes the processed output.json to stdout.
-//   Token is read from the gh_token or GITHUB_TOKEN environment variable. To list private plugin
-//   repositories it must be able to read them (in CI: an OriathHub Plugin Access App token).
+//   Token is read from the gh_token or GITHUB_TOKEN environment variable; it reads public repositories.
+//   Private plugin repositories need the OriathHub Plugin Access App's PLUGIN_ACCESS_CLIENT_ID and
+//   PLUGIN_ACCESS_PRIVATE_KEY: each owner that installed the App is then read with a token for its own
+//   installation (see GitHubClients).
 //
 // Only stdout receives the JSON; all diagnostics go to stderr, so `DataProcessor build src > out.json`
 // produces a clean file.
@@ -50,11 +52,10 @@ if (string.IsNullOrWhiteSpace(token))
     Console.Error.WriteLine("Warning: no GitHub token (set gh_token or GITHUB_TOKEN). Unauthenticated API calls are heavily rate-limited.");
 }
 
-var github = new GitHubClient(new ProductHeaderValue("OriathHub-Catalog-DataProcessor"));
-if (!string.IsNullOrWhiteSpace(token))
-{
-    github.Credentials = new Credentials(token);
-}
+var clients = new GitHubClients(
+    token,
+    Environment.GetEnvironmentVariable("PLUGIN_ACCESS_CLIENT_ID"),
+    Environment.GetEnvironmentVariable("PLUGIN_ACCESS_PRIVATE_KEY"));
 
 var plugins = new List<ProcessedPlugin>();
 foreach (var plugin in input.Plugins)
@@ -62,7 +63,8 @@ foreach (var plugin in input.Plugins)
     var forks = new List<ProcessedFork>();
     foreach (var repository in plugin.Repositories)
     {
-        var fork = await ProcessFork(github, repository);
+        var owner = string.IsNullOrWhiteSpace(repository.Location) ? repository.Author : repository.Location;
+        var fork = await ProcessFork(await clients.ForOwner(owner), repository);
         if (fork != null)
         {
             forks.Add(fork);
