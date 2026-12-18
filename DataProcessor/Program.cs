@@ -57,6 +57,9 @@ var clients = new GitHubClients(
     Environment.GetEnvironmentVariable("PLUGIN_ACCESS_CLIENT_ID"),
     Environment.GetEnvironmentVariable("PLUGIN_ACCESS_PRIVATE_KEY"));
 
+// Stamped before any repository is read: the marketplace treats the catalog as GitHub's state at this
+// time, so it must not be later than the first read.
+var startedUtc = DateTime.UtcNow;
 var plugins = new List<ProcessedPlugin>();
 foreach (var plugin in input.Plugins)
 {
@@ -75,7 +78,7 @@ foreach (var plugin in input.Plugins)
     Console.Error.WriteLine($"Processed {plugin.Name}: {forks.Count}/{plugin.Repositories.Count} fork(s).");
 }
 
-var output = new ProcessedCatalog(plugins, DateTime.UtcNow, "1");
+var output = new ProcessedCatalog(plugins, startedUtc, "1");
 var writeOptions = new JsonSerializerOptions { WriteIndented = true };
 Console.Out.Write(JsonSerializer.Serialize(output, writeOptions));
 return 0;
@@ -99,7 +102,8 @@ static async Task<ProcessedFork?> ProcessFork(GitHubClient github, RepositoryInf
                     string.IsNullOrWhiteSpace(r.Name) ? (r.TagName ?? string.Empty) : r.Name,
                     r.Assets.Select(a => a.Name).ToList(),
                     r.Body ?? string.Empty,
-                    r.CreatedAt.UtcDateTime));
+                    r.CreatedAt.UtcDateTime,
+                    r.Prerelease));
             }
 
             var branchName = string.IsNullOrWhiteSpace(repository.Branch) ? repo.DefaultBranch : repository.Branch;

@@ -56,10 +56,15 @@ namespace OriathHub.Catalog.DataProcessor
         string Author,
         DateTime Date);
 
+    /// <summary>
+    ///     <see cref="Prerelease"/> mirrors GitHub's flag: the marketplace skips pre-releases when it
+    ///     looks for updates, as GitHub's <c>releases/latest</c> does.
+    /// </summary>
     public record ReleaseInfo(
         string Id,
         string Title,
         List<string> FilesAttached,
         string Description,
-        DateTime Date);
+        DateTime Date,
+        bool Prerelease);
 }
